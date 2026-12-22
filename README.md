@@ -3,6 +3,11 @@
 The official Go port of [BullMQ](https://bullmq.io), the job queue for Redis
 and PostgreSQL.
 
+This repository distributes the Go package and its compiled Lua scripts when a Go
+release is published. The Go runtime is developed in the
+[main BullMQ repository](https://github.com/taskforcesh/bullmq); this repository
+is a distribution target for those releases, not a place to develop the runtime.
+
 Go producers and workers share queues with the Node.js, Python, Elixir, PHP,
 Rust and .NET ports. On Redis every state transition runs the same Lua scripts
 (`src/commands` at the root of this repository), and on PostgreSQL the same
