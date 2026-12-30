@@ -1,6 +1,6 @@
 --[[
-  Move completed, failed or delayed jobs to wait.
-  Note: Does not support jobs with priorities.
+  Move completed, failed or delayed jobs to wait, or to prioritized
+  if the job has a priority.
   Input:
     KEYS[1] base key
     KEYS[2] events stream
@@ -10,6 +10,8 @@
     KEYS[6] 'meta'
     KEYS[7] 'active'
     KEYS[8] 'marker'
+    KEYS[9] 'prioritized'
+    KEYS[10] 'pc' priority counter
     ARGV[1] count
     ARGV[2] timestamp
     ARGV[3] prev state
@@ -55,6 +57,13 @@ local function getOrSetMaxEvents(metaKey)
     rcall("HSET", metaKey, "opts.maxLenEvents", maxEvents)
   end
   return maxEvents
+end
+--[[
+  Function to get priority score.
+]]
+local function getPriorityScore(priority, priorityCounterKey)
+  local prioCounter = rcall("INCR", priorityCounterKey)
+  return priority * 0x100000000 + prioCounter % 0x100000000
 end
 --[[
   Function to check if queue is paused or maxed
@@ -114,9 +123,20 @@ if (#jobs > 0) then
         rcall("XADD", KEYS[2], "MAXLEN", "~", maxEvents, "*", "event",
               "waiting", "jobId", key, "prev", ARGV[3]);
     end
+    local standardJobs = {}
+    for i, key in ipairs(jobs) do
+        local priority = tonumber(rcall("HGET", KEYS[1] .. key, "priority")) or 0
+        if priority == 0 then
+            standardJobs[#standardJobs + 1] = key
+        else
+            rcall("ZADD", KEYS[9], getPriorityScore(priority, KEYS[10]), key)
+        end
+    end
     for from, to in batches(#jobs, 7000) do
         rcall("ZREM", KEYS[3], unpack(jobs, from, to))
-        rcall("LPUSH", KEYS[4], unpack(jobs, from, to))
+    end
+    for from, to in batches(#standardJobs, 7000) do
+        rcall("LPUSH", KEYS[4], unpack(standardJobs, from, to))
     end
     addBaseMarkerIfNeeded(KEYS[8], isPausedOrMaxed)
 end
