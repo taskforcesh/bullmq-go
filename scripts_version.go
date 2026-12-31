@@ -6,4 +6,4 @@ package bullmq
 // SQL scripts this module embeds. Queues store it in their metadata as
 // `bullmq:<ScriptsVersion>`, as Node's Queue does, so that dashboards enable
 // the features of that version. [Version] is the version of this module.
-const ScriptsVersion = "6.9.9"
+const ScriptsVersion = "6.9.11"
